@@ -985,6 +985,7 @@ function FitxaAlumneSeccio({ alumnes, cellules, tasques, bancCriteris }) {
   // ajunta la darrera valoració de cada tasca on s'ha avaluat aquell criteri i en fa la mitjana.
   // Així "Ortografia" avaluada a 7 activitats dóna una mitjana de 7 valors, independentment
   // de quants altres criteris tingués cada activitat.
+  // A més, calcula la mitjana de tota l'àrea (mitjana de les mitjanes dels criteris).
   const resumPerArea = useMemo(() => {
     const perArea = {}; // areaId -> { tasquesSet:Set, perCriteri: { criteriId -> { tascaId -> darreraNota } } }
     flat.forEach(n => {
@@ -1008,7 +1009,9 @@ function FitxaAlumneSeccio({ alumnes, cellules, tasques, bancCriteris }) {
       }).filter(Boolean).sort((a, b) => a.text.localeCompare(b.text));
       if (criteris.length === 0) return null;
       const totesLesNotes = flat.filter(n => infoTasca(n.tascaId)?.area === areaInfo.id);
-      return { areaInfo, nActivitats: dades.tasquesSet.size, criteris, notes: totesLesNotes };
+      // NOU: mitjana de l'àrea = mitjana de les mitjanes de cada criteri
+      const mitjanaArea = valoracioMajoritaria(criteris.map(c => ({ valoracio: c.mitjana })));
+      return { areaInfo, nActivitats: dades.tasquesSet.size, criteris, notes: totesLesNotes, mitjanaArea };
     }).filter(Boolean);
   }, [flat, tasques, bancCriteris]);
 
@@ -1054,10 +1057,18 @@ function FitxaAlumneSeccio({ alumnes, cellules, tasques, bancCriteris }) {
           {resumPerArea.map(r => (
             <div key={r.areaInfo.id} style={{ marginBottom:14 }}>
               <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:6 }}>
-                <span style={{ fontSize:12.5, fontWeight:700, color:"#1e293b" }}>{r.areaInfo.icon} {r.areaInfo.label}
-                  <span style={{ fontWeight:400, color:"#94a3b8", fontSize:11 }}> · {r.nActivitats} activitat{r.nActivitats > 1 ? "s" : ""}</span>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:8, fontSize:12.5, fontWeight:700, color:"#1e293b" }}>
+                  {r.areaInfo.icon} {r.areaInfo.label}
+                  <span style={{ fontWeight:400, color:"#94a3b8", fontSize:11 }}>· {r.nActivitats} activitat{r.nActivitats > 1 ? "s" : ""}</span>
+                  {r.mitjanaArea && (
+                    <span style={{ fontSize:11.5, fontWeight:800, color:VAL_META_DIARI[r.mitjanaArea].color,
+                      background:VAL_META_DIARI[r.mitjanaArea].bg, border:`1px solid ${VAL_META_DIARI[r.mitjanaArea].border}`,
+                      borderRadius:7, padding:"2px 9px" }}>
+                      Mitjana: {r.mitjanaArea}
+                    </span>
+                  )}
                 </span>
-                <button onClick={() => setResumObert({ areaInfo: r.areaInfo, valoracio: null, notes: r.notes })} style={{
+                <button onClick={() => setResumObert({ areaInfo: r.areaInfo, valoracio: r.mitjanaArea, notes: r.notes })} style={{
                   fontSize:10.5, fontWeight:600, color:"#4338ca", background:"none", border:"none", cursor:"pointer", textDecoration:"underline" }}>
                   Copiar resum
                 </button>
